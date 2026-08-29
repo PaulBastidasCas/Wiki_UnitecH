@@ -38,7 +38,7 @@ public class Article {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "section_id")
-    private Section sectionId;
+    private Section section;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
