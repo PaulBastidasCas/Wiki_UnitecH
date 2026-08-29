@@ -30,13 +30,13 @@ public class VerificationCode {
     @Column(name = "code", length = 10, nullable = false)
     private String code;
 
-    @Column(name = "expires_at", nullable = false, insertable = false, updatable = false)
+    @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
     @Column(name = "used")
     private Boolean used = false;
 
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+    @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
 }
