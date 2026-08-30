@@ -19,7 +19,10 @@ public class JwtService {
     private String secretKey;
 
     public String generateToken(UserDetails userDetails) {
+        String rol = userDetails.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
+
         return Jwts.builder()
+                .claim("rol", rol) 
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24))
