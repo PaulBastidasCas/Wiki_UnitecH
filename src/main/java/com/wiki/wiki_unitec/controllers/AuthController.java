@@ -34,4 +34,14 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Map<String, String>> resetPassword(@RequestBody Map<String, String> request) {
+        String token = request.get("token");
+        String newPassword = request.get("newPassword");
+        
+        authService.resetPassword(token, newPassword);
+        
+        return ResponseEntity.ok(Map.of("message", "Contraseña restablecida correctamente"));
+    }
 }

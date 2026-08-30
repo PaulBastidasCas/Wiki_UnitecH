@@ -34,10 +34,10 @@ public class AuthService {
     private final UserDetailsService userDetailsService;
     private final EmailService emailService;
 
-    public AuthService(UserRepository userRepository, RolRepository rolRepository, 
-                       VerificationCodeRepository codeRepository, PasswordEncoder passwordEncoder, 
-                       JwtService jwtService, AuthenticationManager authenticationManager, 
-                       UserDetailsService userDetailsService, EmailService emailService) {
+    public AuthService(UserRepository userRepository, RolRepository rolRepository,
+            VerificationCodeRepository codeRepository, PasswordEncoder passwordEncoder,
+            JwtService jwtService, AuthenticationManager authenticationManager,
+            UserDetailsService userDetailsService, EmailService emailService) {
         this.userRepository = userRepository;
         this.rolRepository = rolRepository;
         this.codeRepository = codeRepository;
@@ -96,10 +96,10 @@ public class AuthService {
 
         return "Cuenta verificada exitosamente.";
     }
+
     public AuthResponse login(LoginRequest request) {
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email(), request.password())
-        );
+                new UsernamePasswordAuthenticationToken(request.email(), request.password()));
 
         User user = userRepository.findByEmail(request.email()).orElseThrow();
 
@@ -112,5 +112,24 @@ public class AuthService {
         String token = jwtService.generateToken(userDetails);
 
         return new AuthResponse(token, user.getUserName(), user.getRole().getName());
+    }
+
+    @Transactional
+    public void resetPassword(String token, String newPassword) {
+        VerificationCode resetToken = codeRepository.findByCode(token)
+                .orElseThrow(() -> new IllegalArgumentException("Enlace inválido o no encontrado en la base de datos."));
+
+        if (resetToken.getUsed() || resetToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException("El enlace ha expirado o ya fue utilizado.");
+        }
+
+        User user = userRepository.findByEmail(resetToken.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado."));
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        resetToken.setUsed(true);
+        codeRepository.save(resetToken);
     }
 }

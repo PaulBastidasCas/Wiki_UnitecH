@@ -33,4 +33,10 @@ public class UserController {
     ) throws IOException {
         return ResponseEntity.ok(userService.updateProfile(principal.getName(), username, profilePicture));
     }
+
+    @GetMapping("/me")
+    public ResponseEntity<User> getCurrentUser(Principal principal) {
+        User user = userService.getUserByEmail(principal.getName()); 
+        return ResponseEntity.ok(user);
+    }
 }

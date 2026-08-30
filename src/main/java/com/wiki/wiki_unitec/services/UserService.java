@@ -25,6 +25,11 @@ public class UserService {
         return userRepository.findByIsActiveTrue();
     }
 
+    public User getUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con el email: " + email));
+    }
+
     @Transactional
     public User updateProfile(String email, String newUsername, MultipartFile profilePicture) throws IOException {
         User user = userRepository.findByEmail(email)
