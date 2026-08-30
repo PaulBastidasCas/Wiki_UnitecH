@@ -1,22 +1,10 @@
 package com.wiki.wiki_unitec.models;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.persistence.*;
+import lombok.*;
 
 @Data
 @NoArgsConstructor
@@ -24,21 +12,18 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "articles")
 public class Article {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
     private Integer id;
 
-    @Column(name = "title", length = 200, nullable = false)
+    @Column(length = 200, nullable = false)
     private String title;
 
-    @Column(name = "content", columnDefinition = "TEXT", nullable = false)
+    @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "section_id")
-    private Section section;
+    @OneToMany(mappedBy = "article", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Section> sections;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -59,5 +44,4 @@ public class Article {
 
     @Column(name = "updated_at", insertable = false, updatable = false)
     private LocalDateTime updateAt;
-
 }

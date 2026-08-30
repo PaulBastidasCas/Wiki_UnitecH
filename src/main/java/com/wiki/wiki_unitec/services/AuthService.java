@@ -89,11 +89,13 @@ public class AuthService {
         codeRepository.save(verificationCode);
 
         User user = userRepository.findByEmail(request.email()).orElseThrow();
+        user.setIsActive(true);
+        userRepository.save(user);
+
         emailService.enviarCorreoBienvenida(user.getEmail(), user.getUserName());
 
         return "Cuenta verificada exitosamente.";
     }
-
     public AuthResponse login(LoginRequest request) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password())

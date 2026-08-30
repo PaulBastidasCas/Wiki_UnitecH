@@ -1,0 +1,6 @@
+target/
+.mvn/wrapper/maven-wrapper.properties
+.git
+.gitignore
+README.md
+.vscode/

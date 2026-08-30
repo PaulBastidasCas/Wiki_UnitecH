@@ -5,12 +5,10 @@ import com.lowagie.text.pdf.PdfWriter;
 import com.wiki.wiki_unitec.exceptions.ResourceNotFoundException;
 import com.wiki.wiki_unitec.models.ActiveArticleView;
 import com.wiki.wiki_unitec.models.Article;
-import com.wiki.wiki_unitec.models.Section;
 import com.wiki.wiki_unitec.models.User;
 import com.wiki.wiki_unitec.models.dtos.content.ArticleRequest;
 import com.wiki.wiki_unitec.repositories.ActiveArticleViewRepository;
 import com.wiki.wiki_unitec.repositories.ArticleRepository;
-import com.wiki.wiki_unitec.repositories.SectionRepository;
 import com.wiki.wiki_unitec.repositories.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,16 +25,13 @@ public class ArticleService {
 
     private final ArticleRepository articleRepository;
     private final ActiveArticleViewRepository activeArticleViewRepository;
-    private final SectionRepository sectionRepository;
     private final UserRepository userRepository;
 
     public ArticleService(ArticleRepository articleRepository, 
                           ActiveArticleViewRepository activeArticleViewRepository,
-                          SectionRepository sectionRepository, 
                           UserRepository userRepository) {
         this.articleRepository = articleRepository;
         this.activeArticleViewRepository = activeArticleViewRepository;
-        this.sectionRepository = sectionRepository;
         this.userRepository = userRepository;
     }
 
@@ -51,16 +46,12 @@ public class ArticleService {
 
     @Transactional
     public Article createArticle(ArticleRequest request, String authorEmail) {
-        Section section = sectionRepository.findById(request.sectionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Sección no encontrada"));
-        
         User author = userRepository.findByEmail(authorEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Autor no encontrado"));
 
         Article article = new Article();
         article.setTitle(request.title());
         article.setContent(request.content());
-        article.setSection(section);
         article.setAuthors(Set.of(author));
 
         return articleRepository.save(article);
@@ -108,7 +99,11 @@ public class ArticleService {
             affiliation.setAlignment(Element.ALIGN_CENTER);
             document.add(affiliation);
 
-            Paragraph sectionInfo = new Paragraph("Sección: " + article.getSection().getName(), fontNormal);
+            String sectionName = (article.getSections() != null && !article.getSections().isEmpty()) 
+                    ? article.getSections().get(0).getName() 
+                    : "Sin sección";
+
+            Paragraph sectionInfo = new Paragraph("Sección: " + sectionName, fontNormal);
             sectionInfo.setAlignment(Element.ALIGN_CENTER);
             document.add(sectionInfo);
 

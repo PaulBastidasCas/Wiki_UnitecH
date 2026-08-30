@@ -43,8 +43,8 @@ public class User {
     @JoinColumn(name = "role_id", nullable = false)
     private Rol role;
 
-    @Column(name = "is_active", insertable = false, updatable = false)
-    private Boolean isActive = true;
+    @Column(name = "is_active", insertable = false)
+    private Boolean isActive;
 
     @Column(name = "deactivated_at", insertable = false, updatable = false)
     private LocalDateTime deactivatedAt;

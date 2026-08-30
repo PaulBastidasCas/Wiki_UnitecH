@@ -18,12 +18,8 @@ public class ImageController {
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<?> uploadImage(@RequestParam("file") MultipartFile file) {
-        try {
-            String imageUrl = cloudinaryService.uploadImage(file);
-            return ResponseEntity.ok(Map.of("url", imageUrl));
-        } catch (IOException e) {
-            return ResponseEntity.internalServerError().body("Error al subir imagen: " + e.getMessage());
-        }
+    public ResponseEntity<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) throws IOException {
+        String imageUrl = cloudinaryService.uploadImage(file);
+        return ResponseEntity.ok(Map.of("url", imageUrl));
     }
 }
