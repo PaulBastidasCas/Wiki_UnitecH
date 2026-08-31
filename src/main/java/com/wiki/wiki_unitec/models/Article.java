@@ -5,12 +5,14 @@ import java.util.List;
 import java.util.Set;
 import jakarta.persistence.*;
 import lombok.*;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
 @Table(name = "articles")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Article {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,6 +34,9 @@ public class Article {
         inverseJoinColumns = @JoinColumn(name = "user_id")
     )
     private Set<User> authors;
+
+    @Column(name = "cover_image_url")
+    private String coverImageUrl;
 
     @Column(name = "is_active", insertable = false, updatable = false)
     private Boolean isActive = true;
