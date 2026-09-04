@@ -38,7 +38,7 @@ public class Article {
     @Column(name = "cover_image_url")
     private String coverImageUrl;
 
-    @Column(name = "is_active", insertable = false, updatable = false)
+    @Column(name = "is_active")
     private Boolean isActive = true;
 
     @Column(name = "deactivated_at", insertable = false, updatable = false)

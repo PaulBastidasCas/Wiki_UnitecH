@@ -8,6 +8,7 @@ import com.wiki.wiki_unitec.models.Article;
 import com.wiki.wiki_unitec.models.Section;
 import com.wiki.wiki_unitec.models.User;
 import com.wiki.wiki_unitec.models.dtos.content.ArticleRequest;
+import com.wiki.wiki_unitec.models.dtos.content.ArticleSummary;
 import com.wiki.wiki_unitec.repositories.ActiveArticleViewRepository;
 import com.wiki.wiki_unitec.repositories.ArticleRepository;
 import com.wiki.wiki_unitec.repositories.UserRepository;
@@ -40,6 +41,10 @@ public class ArticleService {
         return activeArticleViewRepository.findAll();
     }
 
+    public List<ArticleSummary> getAllArticlesAdmin() {
+        return articleRepository.findAllAdminSummaries();
+    }
+
     public Article getArticleById(Integer id) {
         return articleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Artículo no encontrado"));
@@ -53,9 +58,70 @@ public class ArticleService {
         Article article = new Article();
         article.setTitle(request.title());
         article.setContent(request.content());
+        article.setCoverImageUrl(request.coverImageUrl()); 
+        
+        Boolean finalActiveState = request.isActive() != null ? request.isActive() : 
+                                  (request.active() != null ? request.active() : true);
+        article.setIsActive(finalActiveState);
+        
         article.setAuthors(Set.of(author));
 
+        mapAndSetSections(request, article);
+
         return articleRepository.save(article);
+    }
+    
+    @Transactional
+    public Article updateArticle(Integer id, ArticleRequest request, String authorEmail) {
+        Article article = getArticleById(id);
+        article.setTitle(request.title());
+        article.setContent(request.content());
+        article.setCoverImageUrl(request.coverImageUrl());
+        
+        Boolean finalActiveState = request.isActive() != null ? request.isActive() : request.active();
+        if (finalActiveState != null) {
+            article.setIsActive(finalActiveState);
+        }
+
+        mapAndSetSections(request, article);
+        
+        return articleRepository.save(article);
+    }
+
+    private void mapAndSetSections(ArticleRequest request, Article article) {
+        if (article.getSections() != null) {
+            article.getSections().clear();
+        }
+
+        if (request.sections() != null && !request.sections().isEmpty()) {
+            List<Section> newSections = request.sections().stream().map(secReq -> {
+                Section section = new Section();
+                section.setName(secReq.name());
+                section.setDescription(secReq.description());
+                section.setImageUrl(secReq.imageUrl()); 
+                section.setArticle(article);
+
+                if (secReq.subSections() != null && !secReq.subSections().isEmpty()) {
+                    List<Section> subSections = secReq.subSections().stream().map(subReq -> {
+                        Section sub = new Section();
+                        sub.setName(subReq.name());
+                        sub.setDescription(subReq.description());
+                        sub.setImageUrl(subReq.imageUrl()); 
+                        sub.setArticle(article);
+                        sub.setParentSection(section);
+                        return sub;
+                    }).toList();
+                    section.setSubSections(subSections); 
+                }
+                return section;
+            }).toList();
+
+            if (article.getSections() == null) {
+                article.setSections(newSections);
+            } else {
+                article.getSections().addAll(newSections);
+            }
+        }
     }
 
     @Transactional
@@ -68,7 +134,6 @@ public class ArticleService {
     public byte[] downloadArticleAsApa7Pdf(Integer articleId) {
         Article article = getArticleById(articleId);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-
         Document document = new Document(PageSize.LETTER, 72, 72, 72, 72); 
         
         try {
@@ -97,7 +162,7 @@ public class ArticleService {
             authors.setAlignment(Element.ALIGN_CENTER);
             document.add(authors);
 
-            Paragraph affiliation = new Paragraph("Universidad Técnica del Norte", fontNormal);
+            Paragraph affiliation = new Paragraph("Ceutec", fontNormal);
             affiliation.setAlignment(Element.ALIGN_CENTER);
             document.add(affiliation);
 

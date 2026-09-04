@@ -3,6 +3,7 @@ package com.wiki.wiki_unitec.controllers;
 import com.wiki.wiki_unitec.models.ActiveArticleView;
 import com.wiki.wiki_unitec.models.Article;
 import com.wiki.wiki_unitec.models.dtos.content.ArticleRequest;
+import com.wiki.wiki_unitec.models.dtos.content.ArticleSummary;
 import com.wiki.wiki_unitec.services.ArticleService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -29,6 +30,11 @@ public class ArticleController {
         return ResponseEntity.ok(articleService.getAllActiveArticles());
     }
 
+    @GetMapping("/admin/all")
+    public ResponseEntity<List<ArticleSummary>> getAllArticlesAdmin() {
+        return ResponseEntity.ok(articleService.getAllArticlesAdmin());
+    }
+    
     @GetMapping("/{id}")
     public ResponseEntity<Article> getArticleById(@PathVariable Integer id) {
         return ResponseEntity.ok(articleService.getArticleById(id));
@@ -41,6 +47,16 @@ public class ArticleController {
     ) {
         Article newArticle = articleService.createArticle(request, principal.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(newArticle);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Article> updateArticle(
+            @PathVariable Integer id,
+            @Valid @RequestBody ArticleRequest request,
+            Principal principal
+    ) {
+        Article updatedArticle = articleService.updateArticle(id, request, principal.getName());
+        return ResponseEntity.ok(updatedArticle);
     }
 
     @DeleteMapping("/{id}")
