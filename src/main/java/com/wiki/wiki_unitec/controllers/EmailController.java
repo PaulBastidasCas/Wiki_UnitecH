@@ -1,45 +1,40 @@
 package com.wiki.wiki_unitec.controllers;
 
-import com.wiki.wiki_unitec.models.VerificationCode;
-import com.wiki.wiki_unitec.repositories.VerificationCodeRepository;
-import com.wiki.wiki_unitec.services.EmailService;
+import com.wiki.wiki_unitec.models.dtos.auth.EmailRequest;
+import com.wiki.wiki_unitec.security.RateLimiter;
+import com.wiki.wiki_unitec.services.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.util.Locale;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/emails")
 public class EmailController {
 
-    private final EmailService emailService;
-    private final VerificationCodeRepository codeRepository;
+    private final AuthService authService;
+    private final RateLimiter rateLimiter;
 
-    public EmailController(EmailService emailService, VerificationCodeRepository codeRepository) {
-        this.emailService = emailService;
-        this.codeRepository = codeRepository;
+    public EmailController(AuthService authService, RateLimiter rateLimiter) {
+        this.authService = authService;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/recover-password")
-    public ResponseEntity<Map<String, String>> recoverPassword(@RequestBody Map<String, String> request) {
-        String email = request.get("email");
+    public ResponseEntity<Map<String, String>> recoverPassword(@Valid @RequestBody EmailRequest request,
+                                                               HttpServletRequest http) {
+        rateLimiter.check("recuperar-ip", http.getRemoteAddr(), 60, Duration.ofMinutes(15));
+        rateLimiter.check("recuperar", request.email().strip().toLowerCase(Locale.ROOT), 3, Duration.ofMinutes(15));
 
-        if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("El correo electrónico es obligatorio.");
-        }
-
-        String token = String.format("%06d", new java.util.Random().nextInt(999999));
-
-        VerificationCode recoveryCode = new VerificationCode();
-        recoveryCode.setEmail(email);
-        recoveryCode.setCode(token);
-        recoveryCode.setExpiresAt(LocalDateTime.now().plusHours(1));
-        recoveryCode.setUsed(false);
-        codeRepository.save(recoveryCode);
-
-        emailService.enviarCorreoRecuperacion(email, token);
-
-        return ResponseEntity.ok(Map.of("message", "Correo de recuperación enviado con éxito."));
+        authService.requestPasswordReset(request.email());
+        return ResponseEntity.ok(Map.of("message",
+                "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña."));
     }
 }

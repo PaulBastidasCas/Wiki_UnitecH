@@ -3,13 +3,13 @@ package com.wiki.wiki_unitec.security;
 import com.wiki.wiki_unitec.models.User;
 import com.wiki.wiki_unitec.repositories.UserRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
@@ -22,16 +22,16 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con el email: " + email));
+    public AppUserPrincipal loadUserByUsername(String email) throws UsernameNotFoundException {
+        User user = userRepository.findByLogin(email)
+                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
 
-        return new org.springframework.security.core.userdetails.User(
+        String role = user.getRole().getName().toUpperCase(Locale.ROOT);
+        return new AppUserPrincipal(
                 user.getEmail(),
                 user.getPassword(),
-                user.getIsActive(),
-                true, true, true,
-                List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().getName().toUpperCase()))
-        );
+                Boolean.TRUE.equals(user.getIsActive()),
+                user.getTokenVersion(),
+                List.of(new SimpleGrantedAuthority("ROLE_" + role)));
     }
 }

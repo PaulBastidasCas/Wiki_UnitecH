@@ -1,64 +1,84 @@
 package com.wiki.wiki_unitec.controllers;
 
-import com.wiki.wiki_unitec.models.User;
+import com.wiki.wiki_unitec.models.dtos.user.AdminPasswordRequest;
+import com.wiki.wiki_unitec.models.dtos.user.UpdateRoleRequest;
+import com.wiki.wiki_unitec.models.dtos.user.UpdateStatusRequest;
+import com.wiki.wiki_unitec.models.dtos.user.UserResponse;
+import com.wiki.wiki_unitec.services.Actor;
+import com.wiki.wiki_unitec.services.CloudinaryService;
 import com.wiki.wiki_unitec.services.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.security.Principal;
 import java.util.List;
-import java.util.Map;
 
+/** Todo es solo para administradores, salvo /me y /profile. Las reglas están en SecurityConfig. */
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
 
     private final UserService userService;
+    private final CloudinaryService cloudinaryService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, CloudinaryService cloudinaryService) {
         this.userService = userService;
-    }
-
-    @GetMapping("/active")
-    public ResponseEntity<List<User>> getActiveUsers() {
-        return ResponseEntity.ok(userService.getActiveUsers());
-    }
-
-    @PutMapping("/profile")
-    public ResponseEntity<User> updateProfile(
-            @RequestParam(required = false) String username,
-            @RequestParam(required = false) MultipartFile profilePicture,
-            Principal principal 
-    ) throws IOException {
-        return ResponseEntity.ok(userService.updateProfile(principal.getName(), username, profilePicture));
+        this.cloudinaryService = cloudinaryService;
     }
 
     @GetMapping("/me")
-    public ResponseEntity<User> getCurrentUser(Principal principal) {
-        User user = userService.getUserByEmail(principal.getName()); 
-        return ResponseEntity.ok(user);
+    public ResponseEntity<UserResponse> getCurrentUser(Principal principal) {
+        return ResponseEntity.ok(userService.getUserByEmail(principal.getName()));
+    }
+
+    @PutMapping("/profile")
+    public ResponseEntity<UserResponse> updateProfile(@RequestParam(required = false) String username,
+                                                      @RequestParam(required = false) MultipartFile profilePicture,
+                                                      Principal principal) {
+        // La subida va antes de la transacción, para no retener una conexión mientras responde Cloudinary.
+        String pictureUrl = profilePicture == null || profilePicture.isEmpty()
+                ? null
+                : cloudinaryService.uploadImage(profilePicture);
+        return ResponseEntity.ok(userService.updateProfile(principal.getName(), username, pictureUrl));
+    }
+
+    @GetMapping("/active")
+    public ResponseEntity<List<UserResponse>> getActiveUsers() {
+        return ResponseEntity.ok(userService.getActiveUsers());
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<User>> getAllUsers() {
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
     @PutMapping("/{id}/role")
-    public ResponseEntity<User> updateRole(@PathVariable Integer id, @RequestBody Map<String, Integer> body) {
-        return ResponseEntity.ok(userService.updateUserRole(id, body.get("roleId")));
+    public ResponseEntity<UserResponse> updateRole(@PathVariable Integer id,
+                                                   @Valid @RequestBody UpdateRoleRequest request,
+                                                   Authentication authentication) {
+        return ResponseEntity.ok(userService.updateUserRole(id, request.roleId(), Actor.from(authentication)));
     }
 
     @PutMapping("/{id}/status")
-    public ResponseEntity<User> updateStatus(@PathVariable Integer id, @RequestBody Map<String, Boolean> body) {
-        return ResponseEntity.ok(userService.updateUserStatus(id, body.get("isActive")));
+    public ResponseEntity<UserResponse> updateStatus(@PathVariable Integer id,
+                                                     @Valid @RequestBody UpdateStatusRequest request,
+                                                     Authentication authentication) {
+        return ResponseEntity.ok(userService.updateUserStatus(id, request.isActive(), Actor.from(authentication)));
     }
 
     @PutMapping("/{id}/password")
-    public ResponseEntity<Void> adminResetPassword(@PathVariable Integer id, @RequestBody Map<String, String> body) {
-        userService.adminResetPassword(id, body.get("newPassword"));
+    public ResponseEntity<Void> adminResetPassword(@PathVariable Integer id,
+                                                   @Valid @RequestBody AdminPasswordRequest request) {
+        userService.adminResetPassword(id, request.newPassword());
         return ResponseEntity.ok().build();
     }
 }

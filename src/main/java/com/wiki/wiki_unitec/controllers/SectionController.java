@@ -1,11 +1,18 @@
 package com.wiki.wiki_unitec.controllers;
 
-import com.wiki.wiki_unitec.models.Section;
-import com.wiki.wiki_unitec.models.dtos.content.SectionRequest;
+import com.wiki.wiki_unitec.models.dtos.content.CreateSectionRequest;
+import com.wiki.wiki_unitec.models.dtos.content.SectionResponse;
+import com.wiki.wiki_unitec.services.Actor;
 import com.wiki.wiki_unitec.services.SectionService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -20,12 +27,14 @@ public class SectionController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Section>> getAllSections() {
+    public ResponseEntity<List<SectionResponse>> getAllSections() {
         return ResponseEntity.ok(sectionService.getAllSections());
     }
 
     @PostMapping
-    public ResponseEntity<Section> createSection(@RequestBody SectionRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(sectionService.createSection(request));
+    public ResponseEntity<SectionResponse> createSection(@Valid @RequestBody CreateSectionRequest request,
+                                                         Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(sectionService.createSection(request, Actor.from(authentication)));
     }
 }

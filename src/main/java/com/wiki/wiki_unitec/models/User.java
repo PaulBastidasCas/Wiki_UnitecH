@@ -1,23 +1,16 @@
 package com.wiki.wiki_unitec.models;
 
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDateTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
+/** Nunca se devuelve en una respuesta: contiene el hash de la contraseña. Usa UserResponse o AuthorResponse. */
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Entity
 @Table(name = "users")
 public class User {
@@ -43,8 +36,15 @@ public class User {
     @JoinColumn(name = "role_id", nullable = false)
     private Rol role;
 
-    @Column(name = "is_active", insertable = false)
-    private Boolean isActive;
+    @Column(name = "is_active")
+    private Boolean isActive = true;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    /** Va dentro del JWT. Al incrementarla dejan de servir todos los tokens emitidos antes. */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
 
     @Column(name = "deactivated_at", insertable = false, updatable = false)
     private LocalDateTime deactivatedAt;
@@ -55,4 +55,7 @@ public class User {
     @Column(name = "updated_at", insertable = false, updatable = false)
     private LocalDateTime updateAt;
 
+    public void revokeTokens() {
+        tokenVersion++;
+    }
 }

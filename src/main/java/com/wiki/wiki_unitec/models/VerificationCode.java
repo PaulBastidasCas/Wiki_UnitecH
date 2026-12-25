@@ -1,20 +1,16 @@
 package com.wiki.wiki_unitec.models;
 
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDateTime;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
+/** Código de 6 dígitos para confirmar el correo. No sirve para recuperar la contraseña. */
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Entity
 @Table(name = "verification_codes")
 public class VerificationCode {
@@ -36,7 +32,10 @@ public class VerificationCode {
     @Column(name = "used")
     private Boolean used = false;
 
+    /** Intentos fallidos: al llegar al máximo el código deja de servir. */
+    @Column(name = "attempts", nullable = false)
+    private int attempts = 0;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
-
 }

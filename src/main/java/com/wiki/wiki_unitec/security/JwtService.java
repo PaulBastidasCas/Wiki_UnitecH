@@ -1,64 +1,62 @@
 package com.wiki.wiki_unitec.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Date;
-import java.util.function.Function;
+import java.util.Optional;
 
 @Service
 public class JwtService {
 
-    @Value("${jwt.secret:TU_CLAVE_SECRETA_JWT_DE_MINIMO_32_CARACTERES}")
-    private String secretKey;
+    private static final String ROLE_CLAIM = "rol";
+    private static final String VERSION_CLAIM = "ver";
 
-    public String generateToken(UserDetails userDetails) {
-        String rol = userDetails.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
+    private final SecretKey key;
+    private final Duration ttl;
+
+    /** Datos de un token cuya firma y vencimiento ya se comprobaron. */
+    public record TokenInfo(String email, int version) {}
+
+    public JwtService(@Value("${jwt.secret}") String secret,
+                      @Value("${jwt.expiration-minutes:1440}") long expirationMinutes) {
+        // hmacShaKeyFor rechaza claves de menos de 32 bytes: la aplicación no arranca con una clave débil.
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.ttl = Duration.ofMinutes(expirationMinutes);
+    }
+
+    public String generateToken(AppUserPrincipal user) {
+        String role = user.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
+        long now = System.currentTimeMillis();
 
         return Jwts.builder()
-                .claim("rol", rol) 
-                .subject(userDetails.getUsername())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24))
-                .signWith(getSignInKey())
+                .claim(ROLE_CLAIM, role)
+                .claim(VERSION_CLAIM, user.getTokenVersion())
+                .subject(user.getUsername())
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + ttl.toMillis()))
+                .signWith(key)
                 .compact();
     }
 
-    @SuppressWarnings("null")
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
-
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
-    }
-
-    private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
-    }
-
-    @SuppressWarnings("null")
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
-    }
-
-    private <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = Jwts.parser()
-                .verifyWith(getSignInKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-        return claimsResolver.apply(claims);
-    }
-
-    private SecretKey getSignInKey() {
-        return Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
+    /** Vacío si el token está vencido, alterado, mal formado o es anterior a este esquema. */
+    public Optional<TokenInfo> parse(String token) {
+        try {
+            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+            Integer version = claims.get(VERSION_CLAIM, Integer.class);
+            if (claims.getSubject() == null || version == null) {
+                return Optional.empty();
+            }
+            return Optional.of(new TokenInfo(claims.getSubject(), version));
+        } catch (JwtException | IllegalArgumentException ex) {
+            return Optional.empty();
+        }
     }
 }

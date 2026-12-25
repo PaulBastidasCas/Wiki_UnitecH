@@ -1,19 +1,23 @@
 package com.wiki.wiki_unitec.models;
 
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import jakarta.persistence.*;
-import lombok.*;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Entity
 @Table(name = "articles")
-@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Article {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
@@ -24,8 +28,10 @@ public class Article {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
+    /** Al leer de la base trae todas las secciones, también las hijas. ArticleMapper arma el árbol. */
     @OneToMany(mappedBy = "article", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Section> sections;
+    @OrderBy("id")
+    private List<Section> sections = new ArrayList<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -33,7 +39,7 @@ public class Article {
         joinColumns = @JoinColumn(name = "article_id"),
         inverseJoinColumns = @JoinColumn(name = "user_id")
     )
-    private Set<User> authors;
+    private Set<User> authors = new HashSet<>();
 
     @Column(name = "cover_image_url")
     private String coverImageUrl;

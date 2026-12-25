@@ -1,17 +1,21 @@
 package com.wiki.wiki_unitec.models;
 
-import java.time.LocalDateTime;
-import java.util.List;
 import jakarta.persistence.*;
-import lombok.*;
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Entity
 @Table(name = "sections")
 public class Section {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
@@ -22,18 +26,17 @@ public class Section {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "article_id", nullable = false)
     private Article article;
 
-    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
-    private Section parentSection; 
+    private Section parentSection;
 
     @OneToMany(mappedBy = "parentSection", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Section> subSections; 
+    @OrderBy("id")
+    private List<Section> subSections = new ArrayList<>();
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;

@@ -5,10 +5,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.Immutable;
-import lombok.Data;
+import lombok.Getter;
 import java.time.LocalDateTime;
 
-@Data
+@Getter
 @Entity
 @Immutable 
 @Table(name = "vw_active_articles")

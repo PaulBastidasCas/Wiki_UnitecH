@@ -1,6 +1,11 @@
 package com.wiki.wiki_unitec.models.dtos.auth;
 
+import jakarta.validation.constraints.NotBlank;
+
 public record LoginRequest(
-    String email, 
+    @NotBlank(message = "El correo electrónico es obligatorio")
+    String email,
+
+    @NotBlank(message = "La contraseña es obligatoria")
     String password
 ) {}
