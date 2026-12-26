@@ -78,8 +78,11 @@ public class ArticleService {
         return "%" + escaped + "%";
     }
 
-    public List<ArticleSummary> getAllArticlesAdmin() {
-        return articleRepository.findAllAdminSummaries();
+    /** Activos e inactivos, con el mismo criterio que {@link #canManage}. */
+    public List<ArticleSummary> getManageableArticles(Actor actor) {
+        return actor.admin()
+                ? articleRepository.findAllSummaries()
+                : articleRepository.findSummariesByAuthor(actor.email());
     }
 
     /** Un artículo desactivado solo existe para sus autores y para los administradores. */

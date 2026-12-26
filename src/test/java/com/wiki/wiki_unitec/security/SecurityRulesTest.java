@@ -75,7 +75,7 @@ class SecurityRulesTest {
             PUT | /api/users/1/role       | {"roleId": 1}
             PUT | /api/users/1/status     | {"isActive": false}
             PUT | /api/users/1/password   | {"newPassword": "una-clave-nueva"}
-            GET | /api/articles/admin/all |
+            GET | /api/users/roles        |
             """)
     void adminRoutes(String method, String path, String body) throws Exception {
         String json = body == null ? "" : body;
@@ -101,6 +101,8 @@ class SecurityRulesTest {
         mvc.perform(post("/api/articles").contentType(MediaType.APPLICATION_JSON).content(article)
                         .header("Authorization", userToken))
                 .andExpect(status().isCreated());
+        mvc.perform(get("/api/articles/admin/all")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/articles/admin/all").header("Authorization", userToken)).andExpect(status().isOk());
         mvc.perform(get("/api/articles/1/revisions")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/logout")).andExpect(status().isUnauthorized());
     }

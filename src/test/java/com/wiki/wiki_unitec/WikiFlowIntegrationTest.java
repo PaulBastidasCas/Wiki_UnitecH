@@ -153,6 +153,45 @@ class WikiFlowIntegrationTest {
         call(HttpMethod.GET, url, author, null).andExpect(status().isOk());
     }
 
+    /** Un editor necesita su lista para abrir sus artículos, pero no debe ver los borradores ajenos. */
+    @Test
+    void editorsListTheirOwnArticlesAndAdministratorsAllOfThem() throws Exception {
+        String cover = "https://res.cloudinary.com/demo/image/upload/v1/portada.png";
+        String article = """
+                {"title": "%s", "content": "C", "coverImageUrl": "%s", "isActive": %s}""";
+        newAccount("editor");
+        setRole("editor", "EDITOR");
+        String editor = read(login("editor" + id, PASSWORD), "$.token");
+        String other = newAccount("colega");
+        newAccount("jefa");
+        setRole("jefa", "ADMIN");
+        String admin = read(login("jefa" + id, PASSWORD), "$.token");
+
+        post("/api/articles", editor, article.formatted("Mio " + id, cover, true)).andExpect(status().isCreated());
+        post("/api/articles", editor, article.formatted("Borrador " + id, cover, false)).andExpect(status().isCreated());
+        post("/api/articles", other, article.formatted("Ajeno " + id, cover, false)).andExpect(status().isCreated());
+
+        call(HttpMethod.GET, "/api/articles/admin/all", editor, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].title").value("Borrador " + id))
+                .andExpect(jsonPath("$[0].isActive").value(false))
+                .andExpect(jsonPath("$[0].updateAt").isNotEmpty());
+        call(HttpMethod.GET, "/api/articles/admin/all", admin, null).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Mio " + id)))
+                .andExpect(content().string(containsString("Ajeno " + id)));
+
+        mvc.perform(request(HttpMethod.GET, "/api/articles").param("q", "mio " + id).param("page", "0"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].coverImageUrl").value(cover));
+        call(HttpMethod.GET, "/api/users/roles", admin, null).andExpect(status().isOk())
+                .andExpect(content().string(containsString("EDITOR")));
+    }
+
+    private void setRole(String prefix, String role) {
+        var user = users.findByEmail(prefix + id + "@example.com").orElseThrow();
+        user.setRole(roles.findByName(role).orElseThrow());
+        users.save(user);
+    }
+
     @Test
     void aVerificationCodeStopsWorkingAfterFiveFailures() throws Exception {
         String name = "codigo" + id;

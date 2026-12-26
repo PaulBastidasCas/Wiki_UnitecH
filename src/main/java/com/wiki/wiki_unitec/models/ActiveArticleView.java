@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.Immutable;
 import lombok.Getter;
 import java.time.LocalDateTime;
@@ -27,6 +28,10 @@ public class ActiveArticleView {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    /** Se lee de la tabla y no de la vista: así no hay que modificar la vista que ya existe en producción. */
+    @Formula("(select a.cover_image_url from articles a where a.id = id)")
+    private String coverImageUrl;
 
     @Column(name = "section_name")
     private String sectionName;

@@ -4,6 +4,7 @@ import com.wiki.wiki_unitec.models.dtos.user.AdminPasswordRequest;
 import com.wiki.wiki_unitec.models.dtos.user.UpdateRoleRequest;
 import com.wiki.wiki_unitec.models.dtos.user.UpdateStatusRequest;
 import com.wiki.wiki_unitec.models.dtos.user.UserResponse;
+import com.wiki.wiki_unitec.models.dtos.user.UserResponse.RoleResponse;
 import com.wiki.wiki_unitec.services.Actor;
 import com.wiki.wiki_unitec.services.CloudinaryService;
 import com.wiki.wiki_unitec.services.UserService;
@@ -59,6 +60,11 @@ public class UserController {
     @GetMapping("/all")
     public ResponseEntity<List<UserResponse>> getAllUsers() {
         return ResponseEntity.ok(userService.getAllUsers());
+    }
+
+    @GetMapping("/roles")
+    public ResponseEntity<List<RoleResponse>> getRoles() {
+        return ResponseEntity.ok(userService.getRoles());
     }
 
     @PutMapping("/{id}/role")

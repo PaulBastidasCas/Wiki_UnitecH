@@ -5,8 +5,10 @@ import com.wiki.wiki_unitec.exceptions.ResourceNotFoundException;
 import com.wiki.wiki_unitec.models.Rol;
 import com.wiki.wiki_unitec.models.User;
 import com.wiki.wiki_unitec.models.dtos.user.UserResponse;
+import com.wiki.wiki_unitec.models.dtos.user.UserResponse.RoleResponse;
 import com.wiki.wiki_unitec.repositories.RolRepository;
 import com.wiki.wiki_unitec.repositories.UserRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,12 @@ public class UserService {
 
     public List<UserResponse> getAllUsers() {
         return userRepository.findAllByOrderById().stream().map(UserResponse::from).toList();
+    }
+
+    public List<RoleResponse> getRoles() {
+        return rolRepository.findAll(Sort.by("id")).stream()
+                .map(role -> new RoleResponse(role.getId(), role.getName()))
+                .toList();
     }
 
     public UserResponse getUserByEmail(String email) {

@@ -56,9 +56,10 @@ public class ArticleController {
                 .body(result.getContent());
     }
 
+    /** Los artículos que la persona puede editar: todos para un administrador; para los demás, los suyos. */
     @GetMapping("/admin/all")
-    public ResponseEntity<List<ArticleSummary>> getAllArticlesAdmin() {
-        return ResponseEntity.ok(articleService.getAllArticlesAdmin());
+    public ResponseEntity<List<ArticleSummary>> getManageableArticles(Authentication authentication) {
+        return ResponseEntity.ok(articleService.getManageableArticles(Actor.from(authentication)));
     }
 
     @GetMapping("/{id}")

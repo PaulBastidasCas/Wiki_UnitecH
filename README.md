@@ -44,7 +44,7 @@ Usa una base desechable, nunca la de producción. En GitHub Actions se ejecutan 
 | `POST /api/articles` | Con sesión |
 | `PUT`, `DELETE /api/articles/{id}` | Autor o administrador |
 | `GET /api/articles/{id}/revisions`, `POST .../revisions/{revisionId}/restore` | Autor o administrador |
-| `GET /api/articles/admin/all` | Administrador |
+| `GET /api/articles/admin/all` (los que puedes editar: todos si eres administrador) | Con sesión |
 | `GET /api/sections` | Con sesión |
 | `POST /api/sections` | Autor o administrador del artículo |
 | `POST /api/images/upload` (JPG, PNG, GIF o WebP, hasta 5 MB) | Con sesión |
