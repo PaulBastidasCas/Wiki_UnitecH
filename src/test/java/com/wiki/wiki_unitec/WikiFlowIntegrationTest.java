@@ -206,6 +206,18 @@ class WikiFlowIntegrationTest {
                 .andExpect(jsonPath("$[0].sectionName").value("Uno"));
     }
 
+    /** Un disparador de producción guardaba todo como inactivo: nadie nuevo podía entrar ni publicar. */
+    @Test
+    void newAccountsCanLogInAndNewArticlesKeepTheRequestedState() throws Exception {
+        String author = newAccount("nueva");
+        String article = """
+                {"title": "%s", "content": "C", "isActive": %s}""";
+        post("/api/articles", author, article.formatted("Visible", true))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.isActive").value(true));
+        post("/api/articles", author, article.formatted("Oculto", false))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.isActive").value(false));
+    }
+
     private void setRole(String prefix, String role) {
         var user = users.findByEmail(prefix + id + "@example.com").orElseThrow();
         user.setRole(roles.findByName(role).orElseThrow());

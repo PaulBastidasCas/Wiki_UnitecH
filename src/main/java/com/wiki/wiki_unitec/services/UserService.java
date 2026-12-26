@@ -8,6 +8,7 @@ import com.wiki.wiki_unitec.models.dtos.user.UserResponse;
 import com.wiki.wiki_unitec.models.dtos.user.UserResponse.RoleResponse;
 import com.wiki.wiki_unitec.repositories.RolRepository;
 import com.wiki.wiki_unitec.repositories.UserRepository;
+import com.wiki.wiki_unitec.validation.Usernames;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,8 +19,6 @@ import java.util.List;
 @Service
 @Transactional(readOnly = true)
 public class UserService {
-
-    private static final int MAX_USERNAME = 50;
 
     private final UserRepository userRepository;
     private final RolRepository rolRepository;
@@ -55,10 +54,7 @@ public class UserService {
         User user = findByEmail(email);
 
         if (newUsername != null && !newUsername.isBlank()) {
-            String username = newUsername.strip();
-            if (username.length() > MAX_USERNAME) {
-                throw new BadRequestException("El nombre de usuario no puede superar los 50 caracteres");
-            }
+            String username = Usernames.check(newUsername);
             if (!username.equals(user.getUserName()) && userRepository.existsByUserName(username)) {
                 throw new BadRequestException("Ese nombre de usuario ya está en uso");
             }

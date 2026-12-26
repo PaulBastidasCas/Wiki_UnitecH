@@ -21,7 +21,8 @@ UPDATE users SET role_id = (SELECT id FROM roles WHERE name = 'ADMIN'), token_ve
 
 En una base que ya tiene tablas, Flyway da `V1` por aplicada y ejecuta las siguientes. `V2` agrega columnas y tablas,
 marca como verificadas las cuentas que ya lo estaban y borra los códigos pendientes. `V4` corrige la vista del listado, que
-repetía cada artículo una vez por sección. Haz un respaldo antes.
+repetía cada artículo una vez por sección. `V5` arregla las altas de cuentas y artículos, unifica los roles y cierra el
+acceso a las tablas desde la API propia de Supabase. Haz un respaldo antes.
 En Supabase usa la conexión directa o el *session pooler* (puerto 5432).
 
 ## Pruebas

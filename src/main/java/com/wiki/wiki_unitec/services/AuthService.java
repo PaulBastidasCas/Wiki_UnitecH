@@ -18,6 +18,7 @@ import com.wiki.wiki_unitec.repositories.VerificationCodeRepository;
 import com.wiki.wiki_unitec.security.AppUserPrincipal;
 import com.wiki.wiki_unitec.security.JwtService;
 import com.wiki.wiki_unitec.security.SecureTokens;
+import com.wiki.wiki_unitec.validation.Usernames;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -62,7 +63,7 @@ public class AuthService {
     @Transactional
     public String register(RegisterRequest request) {
         String email = request.email().strip().toLowerCase(Locale.ROOT);
-        String username = request.username().strip();
+        String username = Usernames.check(request.username());
 
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new BadRequestException("El email ya está registrado");
