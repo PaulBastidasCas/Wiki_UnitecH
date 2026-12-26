@@ -29,6 +29,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -184,6 +185,25 @@ class WikiFlowIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].coverImageUrl").value(cover));
         call(HttpMethod.GET, "/api/users/roles", admin, null).andExpect(status().isOk())
                 .andExpect(content().string(containsString("EDITOR")));
+    }
+
+    /** La vista de producción unía las secciones: un artículo con nueve salía nueve veces. */
+    @Test
+    void anArticleIsListedOnceNoMatterHowManySectionsItHas() throws Exception {
+        String author = newAccount("autora");
+        post("/api/articles", author, """
+                {"title": "Unico %s", "content": "C", "isActive": true, "sections": [
+                  {"name": "Uno", "subSections": [{"name": "Uno A"}, {"name": "Uno B"}]},
+                  {"name": "Dos"}, {"name": "Tres"}]}""".formatted(id)).andExpect(status().isCreated());
+        post("/api/articles", author, """
+                {"title": "Unico oculto %s", "content": "C", "isActive": false}""".formatted(id))
+                .andExpect(status().isCreated());
+
+        mvc.perform(request(HttpMethod.GET, "/api/articles").param("q", "unico").param("page", "0"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Total-Count", "1"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].sectionName").value("Uno"));
     }
 
     private void setRole(String prefix, String role) {
